@@ -1,0 +1,33 @@
+name: Check Rune Web checkout fix
+on:
+  push:
+    branches: [checkout-web-ci]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checkout-selection-web
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      CARGO_BUILD_JOBS: "2"
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version-file: package.json
+      - name: Install WebAssembly target
+        working-directory: packages/desktop
+        run: |
+          rustup toolchain install
+          rustup target add wasm32-unknown-unknown
+      - name: Check browser build
+        working-directory: packages/desktop
+        shell: pwsh
+        run: scripts/web.ps1 -Check
